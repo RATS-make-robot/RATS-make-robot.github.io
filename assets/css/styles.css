@@ -937,6 +937,91 @@ body.dark-mode #why-join-table td b {
     opacity: 0.4;
 }
 
+/* 다중 이미지 프로젝트 카드 배경 전환 */
+.card-bg-image.card-bg-slide {
+    opacity: 0;
+    pointer-events: none;
+}
+
+.card-bg-image.card-bg-slide.is-active {
+    opacity: 0.25;
+}
+
+.project-card:hover .card-bg-image.card-bg-slide {
+    opacity: 0;
+}
+
+.project-card:hover .card-bg-image.card-bg-slide.is-active {
+    transform: scale(1.1);
+    opacity: 0.45;
+}
+
+.card-photo-switcher {
+    margin-top: 0.9rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    align-self: center;
+    gap: 0.5rem;
+    padding: 0.25rem 0.55rem;
+    border-radius: 999px;
+    background: rgba(10, 14, 26, 0.55);
+    border: 1px solid rgba(0, 212, 255, 0.25);
+    backdrop-filter: blur(6px);
+}
+
+.card-photo-btn {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    border: none;
+    background: rgba(255, 255, 255, 0.08);
+    color: #00d4ff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 0.85rem;
+    padding: 0;
+    transition: background 0.2s ease, color 0.2s ease, transform 0.2s ease;
+}
+
+.card-photo-btn:hover {
+    background: #00d4ff;
+    color: #0a0e1a;
+    transform: scale(1.08);
+}
+
+.card-photo-dots {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.card-photo-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    border: none;
+    padding: 0;
+    background: rgba(255, 255, 255, 0.3);
+    cursor: pointer;
+    transition: background 0.2s ease, transform 0.2s ease;
+}
+
+.card-photo-dot.is-active {
+    background: #00d4ff;
+    transform: scale(1.25);
+}
+
+.card-photo-counter {
+    font-size: 0.72rem;
+    color: rgba(255, 255, 255, 0.65);
+    font-weight: 600;
+    min-width: 2rem;
+    text-align: center;
+}
+
 /* 카드 텍스트 래퍼 */
 .card-content {
     position: relative;

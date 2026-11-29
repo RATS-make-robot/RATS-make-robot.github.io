@@ -110,12 +110,28 @@ document.addEventListener('DOMContentLoaded', () => {
                     }
                     setTimeout(() => { projectCard.classList.add('visible'); }, 100 * (index + 1));
 
-                    // Background Image Overlay
-                    if (project.image) {
+                    // Background Image Overlay (다중 이미지 지원)
+                    const imageList = Array.isArray(project.images) && project.images.length > 0
+                        ? project.images
+                        : (project.image ? [project.image] : []);
+
+                    const bgLayers = [];
+                    let currentImageIdx = 0;
+
+                    if (imageList.length === 1) {
                         const bgDiv = document.createElement('div');
                         bgDiv.className = 'card-bg-image';
-                        bgDiv.style.backgroundImage = `url('${project.image}')`;
+                        bgDiv.style.backgroundImage = `url('${imageList[0]}')`;
                         projectCard.appendChild(bgDiv);
+                    } else if (imageList.length > 1) {
+                        projectCard.classList.add('has-photo-switcher');
+                        imageList.forEach((imgUrl, imgIdx) => {
+                            const bgDiv = document.createElement('div');
+                            bgDiv.className = 'card-bg-image card-bg-slide' + (imgIdx === 0 ? ' is-active' : '');
+                            bgDiv.style.backgroundImage = `url('${imgUrl}')`;
+                            projectCard.appendChild(bgDiv);
+                            bgLayers.push(bgDiv);
+                        });
                     }
 
                     // Content wrapper
@@ -131,11 +147,31 @@ document.addEventListener('DOMContentLoaded', () => {
                     desc.textContent = project.description;
                     contentDiv.appendChild(desc);
 
-                    const duration = document.createElement('p');
-                    duration.innerHTML = `<strong>[기간]</strong> ${project.duration}`;
-                    duration.style.marginTop = 'auto';
-                    duration.style.paddingTop = '1rem';
-                    contentDiv.appendChild(duration);
+                    const metaDiv = document.createElement('div');
+                    metaDiv.className = 'project-meta';
+                    metaDiv.style.marginTop = 'auto';
+                    metaDiv.style.paddingTop = '1rem';
+
+                    if (project.team) {
+                        const team = document.createElement('p');
+                        team.className = 'project-meta-item';
+                        team.innerHTML = `<strong>[팀원]</strong> ${project.team}`;
+                        team.style.flexGrow = '0';
+                        team.style.margin = '0.25rem 0';
+                        team.style.wordBreak = 'keep-all';
+                        metaDiv.appendChild(team);
+                    }
+
+                    if (project.duration) {
+                        const duration = document.createElement('p');
+                        duration.className = 'project-meta-item';
+                        duration.innerHTML = `<strong>[기간]</strong> ${project.duration}`;
+                        duration.style.flexGrow = '0';
+                        duration.style.margin = '0.25rem 0';
+                        metaDiv.appendChild(duration);
+                    }
+
+                    contentDiv.appendChild(metaDiv);
 
                     const linksContainer = document.createElement('div');
                     linksContainer.className = 'links-container';
@@ -176,6 +212,104 @@ document.addEventListener('DOMContentLoaded', () => {
                         }
                     }
                     contentDiv.appendChild(linksContainer);
+
+                    // 사진이 2장 이상이면 전환 컨트롤(이전/다음 + 인디케이터 점) 추가
+                    if (imageList.length > 1) {
+                        const switcher = document.createElement('div');
+                        switcher.className = 'card-photo-switcher';
+
+                        const prevBtn = document.createElement('button');
+                        prevBtn.type = 'button';
+                        prevBtn.className = 'card-photo-btn';
+                        prevBtn.setAttribute('aria-label', '이전 사진');
+                        prevBtn.innerHTML = '<i class="ph-bold ph-caret-left"></i>';
+
+                        const dotsWrap = document.createElement('div');
+                        dotsWrap.className = 'card-photo-dots';
+                        const photoDots = [];
+
+                        const counter = document.createElement('span');
+                        counter.className = 'card-photo-counter';
+                        counter.textContent = `1 / ${imageList.length}`;
+
+                        const setPhoto = (nextIdx) => {
+                            currentImageIdx = (nextIdx + imageList.length) % imageList.length;
+                            bgLayers.forEach((layer, i) => {
+                                layer.classList.toggle('is-active', i === currentImageIdx);
+                            });
+                            photoDots.forEach((d, i) => {
+                                d.classList.toggle('is-active', i === currentImageIdx);
+                            });
+                            counter.textContent = `${currentImageIdx + 1} / ${imageList.length}`;
+                        };
+
+                        const AUTO_INTERVAL_MS = 3500;
+                        let autoTimer = null;
+                        let isPaused = false;
+
+                        const stopAutoSwitch = () => {
+                            if (autoTimer) {
+                                clearInterval(autoTimer);
+                                autoTimer = null;
+                            }
+                        };
+
+                        const startAutoSwitch = () => {
+                            stopAutoSwitch();
+                            autoTimer = setInterval(() => {
+                                if (!projectCard.isConnected) {
+                                    stopAutoSwitch();
+                                    return;
+                                }
+                                if (!isPaused) {
+                                    setPhoto(currentImageIdx + 1);
+                                }
+                            }, AUTO_INTERVAL_MS);
+                        };
+
+                        imageList.forEach((_, imgIdx) => {
+                            const dotBtn = document.createElement('button');
+                            dotBtn.type = 'button';
+                            dotBtn.className = 'card-photo-dot' + (imgIdx === 0 ? ' is-active' : '');
+                            dotBtn.setAttribute('aria-label', `${imgIdx + 1}번 사진 보기`);
+                            dotBtn.addEventListener('click', (e) => {
+                                e.stopPropagation();
+                                setPhoto(imgIdx);
+                                startAutoSwitch();
+                            });
+                            dotsWrap.appendChild(dotBtn);
+                            photoDots.push(dotBtn);
+                        });
+
+                        const nextBtn = document.createElement('button');
+                        nextBtn.type = 'button';
+                        nextBtn.className = 'card-photo-btn';
+                        nextBtn.setAttribute('aria-label', '다음 사진');
+                        nextBtn.innerHTML = '<i class="ph-bold ph-caret-right"></i>';
+
+                        prevBtn.addEventListener('click', (e) => {
+                            e.stopPropagation();
+                            setPhoto(currentImageIdx - 1);
+                            startAutoSwitch();
+                        });
+                        nextBtn.addEventListener('click', (e) => {
+                            e.stopPropagation();
+                            setPhoto(currentImageIdx + 1);
+                            startAutoSwitch();
+                        });
+
+                        switcher.addEventListener('mouseenter', () => { isPaused = true; });
+                        switcher.addEventListener('mouseleave', () => { isPaused = false; });
+
+                        switcher.appendChild(prevBtn);
+                        switcher.appendChild(dotsWrap);
+                        switcher.appendChild(counter);
+                        switcher.appendChild(nextBtn);
+                        contentDiv.appendChild(switcher);
+
+                        startAutoSwitch();
+                    }
+
                     return projectCard;
                 };
 

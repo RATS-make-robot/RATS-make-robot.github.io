@@ -51,6 +51,29 @@
 
 
 projects:
+  - year: "2026년도"
+    projects:
+      - title: "수완(手腕)"
+        description: "고령근로자의 산업현장 안전 제고를 위한 이동형 양팔로봇"
+        team: "이인, 민서정, 김서현, 박정인(총 4명)"
+        image: "assets/images/sections/projects/2026/suwan.jpg"
+        tags: ["2026"]
+        duration: "2026년 3월 ~ 2026년 9월"
+
+      - title: "인규암"
+        description: "자연어 음성으로 제어하는 로봇팔"
+        team: "박민규, 허준행, 이윤채, 노연우(총 4명)"
+        image: "assets/images/sections/projects/2026/inkyuam_1.jpg"
+        images:
+          - "assets/images/sections/projects/2026/inkyuam_1.jpg"
+          - "assets/images/sections/projects/2026/inkyuam_2.jpg"
+          - "assets/images/sections/projects/2026/inkyuam_3.jpg"
+        tags: ["2026"]
+        duration: "2026년 2월 ~ 2026년 11월"
+        links:
+          youtube: "https://www.youtube.com/watch?v=rnEmlPO3QYE"
+          github: "https://github.com/BrDoom/2026ESWContest_free_A_IndustryGyuArm"
+############################################################################################
   - year: "2025년도"
     projects:
       - title: "설몽"
