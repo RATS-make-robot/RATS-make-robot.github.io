@@ -90,9 +90,10 @@ document.addEventListener('DOMContentLoaded', () => {
                     experienceContainer.style.gap = "1.5rem";
                     
                     const isMobile = window.innerWidth <= 768;
+                    const mobileSidePad = "max(0px, calc(50% - min(175px, calc(50vw - 1.25rem))))";
                     if (isMobile) {
-                        experienceContainer.style.padding = "5rem max(0px, calc(50% - 175px)) 5rem max(0px, calc(50% - 175px))";
-                        experienceContainer.style.scrollPadding = "0 max(0px, calc(50% - 175px))";
+                        experienceContainer.style.padding = `5rem ${mobileSidePad} 5rem ${mobileSidePad}`;
+                        experienceContainer.style.scrollPadding = `0 ${mobileSidePad}`;
                     } else {
                         // Desktop: left-aligned cards to fit as many as possible, with 4rem padding to avoid UI overlap
                         experienceContainer.style.padding = "5rem 4rem";
@@ -248,12 +249,12 @@ document.addEventListener('DOMContentLoaded', () => {
                         if (colCards.length === 1) {
                             columnEl = colCards[0];
                             columnEl.style.flex = "0 0 auto";
-                            columnEl.style.width = "350px";
+                            columnEl.style.width = "min(350px, calc(100vw - 2.5rem))";
                         } else {
                             columnEl = document.createElement("div");
                             columnEl.className = "experience-column";
                             columnEl.style.flex = "0 0 auto";
-                            columnEl.style.width = "350px";
+                            columnEl.style.width = "min(350px, calc(100vw - 2.5rem))";
                             columnEl.style.display = "flex";
                             columnEl.style.flexDirection = "column";
                             columnEl.style.gap = "1.5rem";
@@ -400,8 +401,9 @@ document.addEventListener('DOMContentLoaded', () => {
                     window.addEventListener("resize", () => {
                         const isMobile = window.innerWidth <= 768;
                         if (isMobile) {
-                            experienceContainer.style.padding = "5rem max(0px, calc(50% - 175px)) 5rem max(0px, calc(50% - 175px))";
-                            experienceContainer.style.scrollPadding = "0 max(0px, calc(50% - 175px))";
+                            const mobileSidePad = "max(0px, calc(50% - min(175px, calc(50vw - 1.25rem))))";
+                            experienceContainer.style.padding = `5rem ${mobileSidePad} 5rem ${mobileSidePad}`;
+                            experienceContainer.style.scrollPadding = `0 ${mobileSidePad}`;
                             columns.forEach(col => col.el.style.scrollSnapAlign = "center");
                         } else {
                             experienceContainer.style.padding = "5rem 4rem";
