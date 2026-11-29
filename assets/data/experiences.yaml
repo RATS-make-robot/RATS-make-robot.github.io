@@ -45,7 +45,33 @@
 # ==============================================================================
 
 experiences:
+  - year: "2026년도"
+    competitions:
+      - name: "2026 제 5회 명지대학교 창의적SW프로그램 경진대회"
+        awards:
+          - type: "최우수상"
+            count: 1
+          - type: "창작상"
+            count: 1
+      - name: "제 24회 임베디드 SW 경진대회 자유공모 부문"
+        awards:
+          - type: "은상"
+            count: 1
+      - name: "2026년 제 13회 전국 ICT 융합 공모전"
+        awards:
+          - type: "장려상"
+            count: 1
+      - name: "2026 한이음 드림업 공모전"
+        awards:
+          - type: "장려상"
+            count: 2
+      - name: "2026 창의적 종합설계 경진대회 차세대반도체 컨소시엄 예선"
+        awards:
+          - type: "은상"
+            count: 1
+
   - year: "2025년도"
+    stackWithPrev: true
     competitions:
       - name: "2025 제 4회 명지대학교 창의적SW프로그램 경진대회"
         awards:

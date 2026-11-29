@@ -132,7 +132,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         const gap = 24; // 1.5rem
                         const padding = 128; // 4rem * 2 (128px)
                         
-                        const totalCardsWidth = cards.length * cardWidth + (cards.length > 0 ? (cards.length - 1) * gap : 0) + padding;
+                        const totalCardsWidth = columns.length * cardWidth + (columns.length > 0 ? (columns.length - 1) * gap : 0) + padding;
                         const containerWidth = experienceContainer.parentElement.clientWidth;
                         const isScrollable = totalCardsWidth > containerWidth;
 
@@ -173,26 +173,31 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 let schoolCount = 0;
                 let externalCount = 0;
-                const cards = [];
+                const allCards = [];
+                const columns = []; // 가로 스크롤 단위 (1개 연도 카드 또는 세로로 묶인 연도 카드 묶음)
                 const dots = [];
 
                 if (experiencesData.experiences) {
-                    experiencesData.experiences.forEach((experience, index) => {
-                        
-                        // Create card for this year
+                    // stackWithPrev: true 인 연도는 직전 연도와 같은 세로줄(column)로 묶음
+                    const groupedExperiences = [];
+                    experiencesData.experiences.forEach(exp => {
+                        if (exp.stackWithPrev && groupedExperiences.length > 0) {
+                            groupedExperiences[groupedExperiences.length - 1].push(exp);
+                        } else {
+                            groupedExperiences.push([exp]);
+                        }
+                    });
+
+                    const isMobile = window.innerWidth <= 768;
+
+                    const createCardElement = (experience) => {
                         const card = document.createElement("div");
                         card.className = "experience-card";
-                        card.style.flex = "0 0 auto"; // Prevent shrinking
-                        card.style.width = "350px";
-                        const isMobile = window.innerWidth <= 768;
-                        card.style.scrollSnapAlign = isMobile ? "center" : "start";
-                        card.style.scrollSnapStop = "always"; // 모바일에서 확 넘어가지 않고 하나씩 멈추도록 설정
-                        
+
                         let cardHTML = `<h3>${experience.year}</h3>`;
 
                         if (experience.competitions) {
                             experience.competitions.forEach(comp => {
-                                let totalAwardsInComp = 0;
                                 let awardTexts = [];
 
                                 comp.awards.forEach(award => {
@@ -202,7 +207,6 @@ document.addEventListener('DOMContentLoaded', () => {
                                     if (isSchool) schoolCount += count;
                                     else externalCount += count;
 
-                                    totalAwardsInComp += count;
                                     const icon = awardIcons[award.type] || "✨";
                                     awardTexts.push(`<code>${icon} ${award.type}${count > 1 ? `(${count})` : ""}</code>`);
                                 });
@@ -217,13 +221,13 @@ document.addEventListener('DOMContentLoaded', () => {
                                 `;
                             });
                         }
-                        
+
                         card.innerHTML = cardHTML;
-                        
+
                         // 데스크톱: 호버링을 통해 active 부여 (카드가 2개 이상 보일 때 등)
                         card.addEventListener("mouseenter", () => {
                             if (window.innerWidth > 768) {
-                                cards.forEach(c => c.classList.remove("active"));
+                                allCards.forEach(c => c.classList.remove("active"));
                                 card.classList.add("active");
                             }
                         });
@@ -233,31 +237,64 @@ document.addEventListener('DOMContentLoaded', () => {
                             }
                         });
 
-                        // 모바일용 초기 active
-                        if (index === 0 && window.innerWidth <= 768) card.classList.add("active");
-                        
-                        if (experienceContainer) {
-                            experienceContainer.appendChild(card);
-                            cards.push(card);
+                        allCards.push(card);
+                        return card;
+                    };
 
-                            // Create dot
+                    groupedExperiences.forEach((group, colIndex) => {
+                        let columnEl;
+                        const colCards = group.map(createCardElement);
+
+                        if (colCards.length === 1) {
+                            columnEl = colCards[0];
+                            columnEl.style.flex = "0 0 auto";
+                            columnEl.style.width = "350px";
+                        } else {
+                            columnEl = document.createElement("div");
+                            columnEl.className = "experience-column";
+                            columnEl.style.flex = "0 0 auto";
+                            columnEl.style.width = "350px";
+                            columnEl.style.display = "flex";
+                            columnEl.style.flexDirection = "column";
+                            columnEl.style.gap = "1.5rem";
+
+                            colCards.forEach(c => {
+                                c.style.width = "100%";
+                                c.style.flex = "1 0 auto";
+                                columnEl.appendChild(c);
+                            });
+                        }
+
+                        columnEl.style.scrollSnapAlign = isMobile ? "center" : "start";
+                        columnEl.style.scrollSnapStop = "always"; // 모바일에서 확 넘어가지 않고 하나씩 멈추도록 설정
+
+                        // 모바일용 초기 active
+                        if (colIndex === 0 && isMobile) {
+                            colCards.forEach(c => c.classList.add("active"));
+                        }
+
+                        if (experienceContainer) {
+                            experienceContainer.appendChild(columnEl);
+                            columns.push({ el: columnEl, cards: colCards });
+
+                            // Create dot (세로줄 기준 1개)
                             if (paginationContainer) {
                                 const dot = document.createElement("div");
-                                dot.className = "experience-dot" + (index === 0 ? " active" : "");
+                                dot.className = "experience-dot" + (colIndex === 0 ? " active" : "");
                                 dot.style.width = "12px";
                                 dot.style.height = "12px";
                                 dot.style.borderRadius = "50%";
-                                dot.style.background = index === 0 ? "#00d4ff" : "rgba(255, 255, 255, 0.2)";
+                                dot.style.background = colIndex === 0 ? "#00d4ff" : "rgba(255, 255, 255, 0.2)";
                                 dot.style.cursor = "pointer";
                                 dot.style.transition = "all 0.3s ease";
                                 dot.addEventListener("click", () => {
-                                    const isMobile = window.innerWidth <= 768;
-                                    if (isMobile) {
-                                        card.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
+                                    const nowMobile = window.innerWidth <= 768;
+                                    if (nowMobile) {
+                                        columnEl.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
                                     } else {
                                         // On desktop, scroll left to align with the 4rem padding (64px)
                                         experienceContainer.scrollTo({
-                                            left: card.offsetLeft - 64,
+                                            left: columnEl.offsetLeft - 64,
                                             behavior: "smooth"
                                         });
                                     }
@@ -287,7 +324,7 @@ document.addEventListener('DOMContentLoaded', () => {
                             if (experienceContainer.scrollLeft <= 10) {
                                 activeIndex = 0;
                             } else if (Math.ceil(experienceContainer.scrollLeft + experienceContainer.clientWidth) >= experienceContainer.scrollWidth - 10) {
-                                activeIndex = cards.length - 1;
+                                activeIndex = columns.length - 1;
                             } else {
                                 let minDiff = Infinity;
                                 const paddingLeft = parseFloat(getComputedStyle(experienceContainer).paddingLeft) || 0;
@@ -295,10 +332,10 @@ document.addEventListener('DOMContentLoaded', () => {
                                     ? experienceContainer.scrollLeft + experienceContainer.clientWidth / 2
                                     : experienceContainer.scrollLeft + paddingLeft;
 
-                                cards.forEach((card, index) => {
+                                columns.forEach((col, index) => {
                                     const cardPos = isMobile 
-                                        ? card.offsetLeft + card.clientWidth / 2 
-                                        : card.offsetLeft;
+                                        ? col.el.offsetLeft + col.el.clientWidth / 2 
+                                        : col.el.offsetLeft;
                                     
                                     const diff = Math.abs(targetPos - cardPos);
                                     if (diff < minDiff) {
@@ -324,12 +361,14 @@ document.addEventListener('DOMContentLoaded', () => {
                                 }
                                 
                                 // 모바일에서만 스크롤 위치에 따라 active 적용
-                                if (isMobile && cards[index]) {
-                                    if (isActive && !cards[index].classList.contains("active")) {
-                                        cards[index].classList.add("active");
-                                    } else if (!isActive && cards[index].classList.contains("active")) {
-                                        cards[index].classList.remove("active");
-                                    }
+                                if (isMobile && columns[index]) {
+                                    columns[index].cards.forEach(c => {
+                                        if (isActive && !c.classList.contains("active")) {
+                                            c.classList.add("active");
+                                        } else if (!isActive && c.classList.contains("active")) {
+                                            c.classList.remove("active");
+                                        }
+                                    });
                                 }
                             });
                             
@@ -363,11 +402,11 @@ document.addEventListener('DOMContentLoaded', () => {
                         if (isMobile) {
                             experienceContainer.style.padding = "5rem max(0px, calc(50% - 175px)) 5rem max(0px, calc(50% - 175px))";
                             experienceContainer.style.scrollPadding = "0 max(0px, calc(50% - 175px))";
-                            cards.forEach(card => card.style.scrollSnapAlign = "center");
+                            columns.forEach(col => col.el.style.scrollSnapAlign = "center");
                         } else {
                             experienceContainer.style.padding = "5rem 4rem";
                             experienceContainer.style.scrollPadding = "0 4rem";
-                            cards.forEach(card => card.style.scrollSnapAlign = "start");
+                            columns.forEach(col => col.el.style.scrollSnapAlign = "start");
                         }
                         if (window.updateExperienceLayout) window.updateExperienceLayout();
                     });
