@@ -1,21 +1,68 @@
-// cursor-3d.js — 3D 모델을 활용한 커스텀 마우스 커서
+// cursor-3d.js — 커스텀 마우스 커서 (경량 네이티브 SVG 커서 / 3D WebGL 커서 전환 가능)
 (function () {
+    // 3D WebGL 커서 사용 여부 (나중에 다시 켜려면 true로 변경)
+    const ENABLE_3D_CURSOR = false;
+
     // 모바일 기기 완벽 차단 (터치스크린 노트북 오작동 방지를 위해 UserAgent로만 체크)
     const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
     if (isMobile) return;
 
-    // 전역 커서 숨기기 및 스타일 정의
+    // =========================================================================
+    // 1. 경량 네이티브 SVG 커서 (기본값: OS 하드웨어 커서라 끊김·스크롤바 가림 없음)
+    // =========================================================================
+    if (!ENABLE_3D_CURSOR || typeof THREE === 'undefined') {
+        // 기본 포인터: RATS 톤에 맞춘 날렵한 화이트 + 시안 테두리 화살표 (핫스팟: 3, 2)
+        const defaultCursorSvg =
+            "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E" +
+            "%3Cpath d='M3 2L19.5 11.2L12.4 13.1L9.6 20.5L3 2Z' fill='%23f8fafc' stroke='%2300d4ff' stroke-width='1.6' stroke-linejoin='round'/%3E" +
+            "%3C/svg%3E";
+
+        // 클릭 가능 요소 호버 포인터: 시안 채움 + 화이트 테두리 (핫스팟: 3, 2)
+        const pointerCursorSvg =
+            "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24'%3E" +
+            "%3Cpath d='M3 2L19.5 11.2L12.4 13.1L9.6 20.5L3 2Z' fill='%2300d4ff' stroke='%23ffffff' stroke-width='1.6' stroke-linejoin='round'/%3E" +
+            "%3C/svg%3E";
+
+        const style = document.createElement('style');
+        style.textContent = `
+            @media (pointer: fine) {
+                html, body {
+                    cursor: url("${defaultCursorSvg}") 3 2, default;
+                }
+                a, button, label, select, summary,
+                .nav-item, .more-card, .pill-item, .filter-chip,
+                .experience-dot, .project-dot, .seminar-dot,
+                .card-photo-btn, .card-photo-dot, .gallery-img,
+                [role="button"] {
+                    cursor: url("${pointerCursorSvg}") 3 2, pointer !important;
+                }
+                input[type="text"], input[type="email"], input[type="search"], textarea {
+                    cursor: text !important;
+                }
+                .cursor-glow { display: none !important; }
+            }
+        `;
+        document.head.appendChild(style);
+        return;
+    }
+
+    // =========================================================================
+    // 2. 3D WebGL 커서 (ENABLE_3D_CURSOR = true 일 때 활성화)
+    // =========================================================================
     const style = document.createElement('style');
     style.textContent = `
         @media (pointer: fine) {
-            * { cursor: none !important; }
+            html { cursor: auto; }
+            body, body * { cursor: none !important; }
             .cursor-glow { display: none !important; }
         }
         @media (pointer: coarse) {
             #cursor-3d-wrapper, #cursor-3d-dot { display: none !important; }
         }
-        
-        /* 마우스 끝부분을 알려주는 즉각 반응형 핫스팟 (직각삼각형) */
+        #cursor-3d-dot.cursor-hidden,
+        #cursor-3d-wrapper.cursor-hidden {
+            opacity: 0 !important;
+        }
         #cursor-3d-dot {
             position: fixed;
             top: 0;
@@ -24,7 +71,6 @@
             height: 14px;
             pointer-events: none;
             z-index: 10001;
-            /* 위치 이동(transform)에는 지연이 없어야 마우스가 밀리지 않음 */
             will-change: transform;
         }
         #cursor-3d-dot::before {
@@ -48,8 +94,6 @@
         #cursor-3d-dot.clicking::before {
             transform: scale(0.8);
         }
-
-        /* 한 박자 늦게 따라오는 3D 로봇 로고 래퍼 */
         #cursor-3d-wrapper {
             position: fixed;
             top: 0;
@@ -65,7 +109,6 @@
             height: 48px;
             position: relative;
             transition: transform 0.4s ease-out;
-            /* 기준점을 캔버스 왼쪽 위로 두어 커서 핫스팟과 정렬되게 함 */
             transform-origin: top left;
         }
         #cursor-3d-text {
@@ -81,7 +124,6 @@
             white-space: nowrap;
             text-transform: uppercase;
         }
-        /* 호버 상태 스타일 */
         #cursor-3d-wrapper.hovering #cursor-3d-canvas-container {
             transform: scale(1.15);
         }
@@ -92,27 +134,24 @@
     `;
     document.head.appendChild(style);
 
-    // 즉각 반응형 점 요소
     const dotEl = document.createElement('div');
     dotEl.id = 'cursor-3d-dot';
     document.body.appendChild(dotEl);
 
-    // 지연되어 따라오는 3D 커서 요소
     const wrapper = document.createElement('div');
     wrapper.id = 'cursor-3d-wrapper';
-    
+
     const canvasContainer = document.createElement('div');
     canvasContainer.id = 'cursor-3d-canvas-container';
-    
+
     const textEl = document.createElement('div');
     textEl.id = 'cursor-3d-text';
     textEl.textContent = 'LINK!';
-    
+
     wrapper.appendChild(canvasContainer);
     wrapper.appendChild(textEl);
     document.body.appendChild(wrapper);
 
-    // Three.js 셋업
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 100);
     camera.position.z = 4.5;
@@ -124,7 +163,7 @@
 
     const ambientLight = new THREE.AmbientLight(0xffffff, 0.8);
     scene.add(ambientLight);
-    
+
     const pointLight = new THREE.PointLight(0x00d4ff, 2.5);
     pointLight.position.set(2, 2, 3);
     scene.add(pointLight);
@@ -147,22 +186,20 @@
         const size = new THREE.Vector3();
         bbox.getSize(size);
         const maxDim = Math.max(size.x, size.y, size.z);
-        const scale = 2.2 / maxDim; // 모델 크기 조정
-        
+        const scale = 2.2 / maxDim;
+
         cursorModel = new THREE.Mesh(geometry, material);
         cursorModel.scale.set(scale, scale, scale);
         cursorModel.userData.baseScale = scale;
         cursorModel.rotation.x = -Math.PI / 6;
         scene.add(cursorModel);
     }, undefined, () => {
-        // 모델 로드 실패시 폴백 (정이십면체)
         const geo = new THREE.IcosahedronGeometry(1.2, 0);
         cursorModel = new THREE.Mesh(geo, material);
         cursorModel.userData.baseScale = 1.0;
         scene.add(cursorModel);
     });
 
-    // 마우스 추적 (Lerp 보간)
     let mouseX = window.innerWidth / 2;
     let mouseY = window.innerHeight / 2;
     let cursorX = mouseX;
@@ -170,14 +207,22 @@
     let isHovering = false;
     let isClicking = false;
 
+    const setCursorHidden = (hidden) => {
+        dotEl.classList.toggle('cursor-hidden', hidden);
+        wrapper.classList.toggle('cursor-hidden', hidden);
+    };
+
     document.addEventListener('mousemove', (e) => {
         mouseX = e.clientX;
         mouseY = e.clientY;
-        // 직각삼각형은 즉시 이동 (지연 없음)
-        dotEl.style.transform = `translate(${mouseX}px, ${mouseY}px)`;
+        const onScrollbar =
+            mouseX >= document.documentElement.clientWidth ||
+            mouseY >= document.documentElement.clientHeight ||
+            mouseX < 0 || mouseY < 0;
+        setCursorHidden(onScrollbar);
+        dotEl.style.transform = `translate3d(${mouseX}px, ${mouseY}px, 0)`;
     }, { passive: true });
 
-    // 호버 상태 감지 대상 셀렉터
     const hoverSelectors = 'a, button, .nav-item, .more-card, .pill-item, [role="button"]';
 
     document.addEventListener('mouseover', (e) => {
@@ -186,16 +231,8 @@
             isHovering = true;
             wrapper.classList.add('hovering');
             dotEl.classList.add('hovering');
-            
-            // 페이지 내 섹션 이동 링크인지 확인하여 텍스트 변경
             const href = target.getAttribute('href');
-            if (href && href.startsWith('#')) {
-                textEl.textContent = 'GO!';
-            } else {
-                textEl.textContent = 'LINK!';
-            }
-
-            // 호버 시 색상 변경 (진한 파란색)
+            textEl.textContent = (href && href.startsWith('#')) ? 'GO!' : 'LINK!';
             material.color.setHex(0x1d4ed8);
             pointLight.color.setHex(0x1d4ed8);
             textEl.style.color = '#1d4ed8';
@@ -209,60 +246,45 @@
             isHovering = false;
             wrapper.classList.remove('hovering');
             dotEl.classList.remove('hovering');
-            // 원래 색상 복귀 (형광 시안)
             material.color.setHex(0x00d4ff);
             pointLight.color.setHex(0x00d4ff);
             textEl.style.color = '#00d4ff';
             textEl.style.textShadow = '0 0 10px #00d4ff, 0 0 20px #a855f7';
         }
     });
-    
-    // 클릭 상태 감지 (화면 밖이나 드래그 시 마우스 업을 놓치는 버그 방지)
-    document.addEventListener('mousedown', () => {
-        isClicking = true;
-        dotEl.classList.add('clicking');
-    });
-    document.addEventListener('mouseup', () => {
-        isClicking = false;
-        dotEl.classList.remove('clicking');
-    });
-    // 창을 벗어나거나 드래그가 끝날 때 클릭 상태 해제 보장
-    window.addEventListener('blur', () => { isClicking = false; dotEl.classList.remove('clicking'); });
-    document.addEventListener('mouseleave', () => { isClicking = false; dotEl.classList.remove('clicking'); });
-    document.addEventListener('dragend', () => { isClicking = false; dotEl.classList.remove('clicking'); });
+
+    const setClicking = (state) => {
+        isClicking = state;
+        dotEl.classList.toggle('clicking', state);
+    };
+    document.addEventListener('mousedown', () => setClicking(true));
+    document.addEventListener('mouseup', () => setClicking(false));
+    window.addEventListener('blur', () => { setClicking(false); setCursorHidden(true); });
+    document.addEventListener('mouseleave', () => { setClicking(false); setCursorHidden(true); });
+    document.addEventListener('dragend', () => setClicking(false));
 
     const clock = new THREE.Clock();
 
-    function animate() {
-        requestAnimationFrame(animate);
-        
-        // 커서 이동 부드럽게 (Lerp), 더 늦게 따라오게 하려면 계수를 작게(0.15)
+    function animate3D() {
+        requestAnimationFrame(animate3D);
         cursorX += (mouseX - cursorX) * 0.15;
         cursorY += (mouseY - cursorY) * 0.15;
-        
-        // 3D 커서 래퍼 이동
-        // 래퍼의 좌측 상단(0,0)을 마우스 좌표와 일치시키기 위해 cursorX, cursorY 그대로 사용
-        wrapper.style.transform = `translate(${cursorX}px, ${cursorY}px)`;
+        wrapper.style.transform = `translate3d(${cursorX}px, ${cursorY}px, 0)`;
 
         const dt = clock.getDelta();
         if (cursorModel) {
-            // 호버 시 살짝만 더 빠르게 스핀 (너무 깨발랄하지 않게 고급스럽게)
             cursorModel.rotation.y += dt * (isHovering ? 3.0 : 1.5);
             cursorModel.rotation.x += dt * (isHovering ? 1.5 : 0.8);
             cursorModel.rotation.z += dt * (isHovering ? 0.5 : 0.2);
 
-            // 안전한 클릭 스케일링 (수학적 꼬임 및 계속 작아지는 버그 원천 차단)
             const baseScale = cursorModel.userData.baseScale || 1.0;
             const targetScale = isClicking ? baseScale * 0.6 : baseScale;
-            
-            // 부드러운 스케일 전환 (Lerp)
             cursorModel.scale.x += (targetScale - cursorModel.scale.x) * 0.3;
             cursorModel.scale.y += (targetScale - cursorModel.scale.y) * 0.3;
             cursorModel.scale.z += (targetScale - cursorModel.scale.z) * 0.3;
         }
-
         renderer.render(scene, camera);
     }
-    
-    animate();
+
+    animate3D();
 })();

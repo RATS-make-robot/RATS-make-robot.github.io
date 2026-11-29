@@ -415,21 +415,6 @@
             const revealElements = document.querySelectorAll('.reveal-up');
             revealElements.forEach(el => observer.observe(el));
         }
-
-        document.addEventListener('DOMContentLoaded', () => {
-            // 3D 배경 초기화
-            if (typeof window.initBackground3D === 'function') {
-                window.initBackground3D();
-            }
-
-            Promise.all([
-                loadComponent('join.html', 'join-container'),
-                loadComponent('footer.html', 'footer-container')
-            ]).then(() => {
-                // 컴포넌트 로드가 완료된 후 옵저버 초기화
-                setTimeout(initScrollObserver, 100);
-            });
-        });
     </script>
 </body>
 

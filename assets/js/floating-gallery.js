@@ -139,30 +139,48 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         });
 
-        // Scroll Animation Logic
-        let currentScroll = 0;
-        let targetScroll = 0;
-        
-        window.addEventListener('scroll', () => {
-            targetScroll = window.scrollY;
-        }, { passive: true });
-        
-        function animate() {
-            // 부드러운 보간 (Lerp)
-            currentScroll += (targetScroll - currentScroll) * 0.1;
-            
+        // Scroll Animation Logic (스크롤 중일 때만 실행, 정지 상태에서는 루프 중단)
+        let currentScroll = window.scrollY || 0;
+        let targetScroll = currentScroll;
+        let rafId = null;
+
+        function renderTransforms() {
             images.forEach(item => {
+                if (item.el.style.display === 'none') return;
                 const yOffset = -currentScroll * item.speed;
                 const rotZ = item.initZ + (currentScroll * item.rotSpeed);
                 const rotY = item.initY + (currentScroll * item.rotSpeed * 0.5);
                 const rotX = item.initX + (currentScroll * item.rotSpeed * 0.5);
-                
+
                 item.el.style.transform = `translate3d(0, ${yOffset}px, 0) rotateX(${rotX}deg) rotateY(${rotY}deg) rotateZ(${rotZ}deg)`;
             });
-            
-            requestAnimationFrame(animate);
         }
-        
-        animate();
+
+        function animate() {
+            const diff = targetScroll - currentScroll;
+            if (Math.abs(diff) < 0.2) {
+                currentScroll = targetScroll;
+                renderTransforms();
+                rafId = null;
+                return;
+            }
+            currentScroll += diff * 0.1;
+            renderTransforms();
+            rafId = requestAnimationFrame(animate);
+        }
+
+        window.addEventListener('scroll', () => {
+            targetScroll = window.scrollY;
+            // Hero 섹션이 화면 밖으로 완전히 벗어난 경우 불필요한 갱신 생략
+            if (targetScroll > window.innerHeight * 1.6 && currentScroll > window.innerHeight * 1.6) {
+                return;
+            }
+            if (!rafId) {
+                rafId = requestAnimationFrame(animate);
+            }
+        }, { passive: true });
+
+        // 초기 위치 1회 반영
+        renderTransforms();
     });
 });
