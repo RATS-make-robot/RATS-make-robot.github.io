@@ -2603,6 +2603,90 @@ body.dark-mode #why-join-table td b {
     box-shadow: 0 5px 15px rgba(0, 212, 255, 0.2);
 }
 
+/* 선배들은 지금 (About 섹션 하단) */
+.alumni-block {
+    margin-top: 4rem;
+    padding: 2.2rem 2rem;
+    background: rgba(31, 41, 55, 0.45);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid rgba(0, 212, 255, 0.18);
+    border-radius: 20px;
+}
+
+.alumni-header {
+    text-align: center;
+    margin-bottom: 1.8rem;
+}
+
+.alumni-title {
+    font-size: 1.6rem;
+    font-weight: 800;
+    color: #fff;
+    margin: 0 0 0.4rem;
+}
+
+.alumni-subtitle {
+    margin: 0;
+    color: rgba(255, 255, 255, 0.65);
+    font-size: 0.95rem;
+}
+
+.alumni-groups {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.8rem;
+}
+
+.alumni-group {
+    padding: 1.3rem 1.4rem;
+    background: rgba(10, 14, 26, 0.45);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 16px;
+}
+
+.alumni-group-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: #00d4ff;
+    margin-bottom: 1rem;
+}
+
+.alumni-badges {
+    gap: 0.7rem;
+}
+
+.alumni-grad-badge {
+    background: rgba(168, 85, 247, 0.12);
+    border-color: rgba(168, 85, 247, 0.35);
+    text-shadow: 0 0 10px rgba(168, 85, 247, 0.45);
+}
+
+.alumni-grad-badge:hover {
+    background: rgba(168, 85, 247, 0.22);
+    border-color: #a855f7;
+    box-shadow: 0 5px 15px rgba(168, 85, 247, 0.25);
+}
+
+@media (max-width: 768px) {
+    .alumni-block {
+        margin-top: 3rem;
+        padding: 1.5rem 1.2rem;
+    }
+
+    .alumni-groups {
+        grid-template-columns: 1fr;
+        gap: 1.2rem;
+    }
+
+    .alumni-group {
+        text-align: center;
+    }
+}
+
 @media (max-width: 992px) {
     .about-grid {
         grid-template-columns: 1fr;
