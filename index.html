@@ -329,6 +329,7 @@
     <script src="assets/js/scroll-animations.js"></script>
     <script src="assets/js/floating-gallery.js"></script>
     <script src="assets/js/cursor-3d.js"></script>
+    <script src="assets/js/join-status.js"></script>
 
     <script>
         // 전역변수 설정 (상세페이지 구분을 위함)
@@ -357,6 +358,9 @@
                 const container = document.getElementById(containerId);
                 if (container) {
                     container.innerHTML = html;
+                    if (containerId === 'join-container' && typeof window.updateJoinPeriodStatus === 'function') {
+                        window.updateJoinPeriodStatus(container);
+                    }
                 }
             } catch (error) {
                 console.error(error);

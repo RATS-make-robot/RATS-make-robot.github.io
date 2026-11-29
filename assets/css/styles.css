@@ -2020,6 +2020,12 @@ body.dark-mode #why-join-table td b {
     border: 1px solid rgba(0, 212, 255, 0.3);
 }
 
+.join-schedule .status.upcoming {
+    background: rgba(251, 191, 36, 0.12);
+    color: #fcd34d;
+    border: 1px solid rgba(251, 191, 36, 0.35);
+}
+
 .join-card-fee {
     margin: 1.4rem 0 0;
     padding-top: 1.1rem;

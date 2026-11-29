@@ -20,7 +20,9 @@
             <h3>재학생 모집</h3>
             <p class="join-card-desc">재학생 모집 기간에 지원 가능하며,<br>프로젝트 계획서 제출은 필수입니다.</p>
             <ul class="join-schedule">
-                <li><span class="status open">1학기 사전모집: 진행 중</span> <span
+                <!-- 모집 상태(예정/진행 중/종료)는 assets/js/join-status.js가 오늘 날짜(KST) 기준으로 자동 표시 -->
+                <li class="join-period" data-label="1학기 사전모집" data-start="2026-12-01" data-end="2027-01-01">
+                    <span class="status neutral">1학기 사전모집</span> <span
                         class="date-text">26.12.01(화)<wbr>&nbsp;~&nbsp;27.01.01(금)</span></li>
             </ul>
             <p class="join-schedule-note">※ 지원자 수에 따라 조기 마감될 수 있습니다.</p>
