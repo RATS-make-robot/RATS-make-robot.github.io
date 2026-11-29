@@ -54,12 +54,12 @@ document.addEventListener('DOMContentLoaded', () => {
             const w = window.innerWidth;
             const h = window.innerHeight;
             const shortSide = Math.min(w, h);
-            // 짧은 변 800px 이상이면 원래 크기, 그보다 작으면 비례 축소 (최소 30%)
-            const scale = Math.min(1, Math.max(0.3, shortSide / 800));
-            // 좁은 화면일수록 사진 개수 줄이기
-            const count = w < 480 ? 6 : (w < 768 ? 9 : targetCount);
-            // 좁은 화면에서는 글자와 겹치기 쉬우므로 더 흐리게
-            const opacityMul = w < 768 ? 0.6 : 1;
+            // 짧은 변 800px 이상이면 원래 크기, 그보다 작으면 비례 축소 (최소 42%)
+            const scale = Math.min(1, Math.max(0.42, shortSide / 800));
+            // 축소 비율로 크기를 이미 줄였으므로 좁은 화면에서도 충분히 풍성하게 표시
+            const count = w < 480 ? 12 : targetCount;
+            // 좁은 화면에서는 글자 가독성을 해치지 않는 선에서 살짝만 흐리게
+            const opacityMul = w < 768 ? 0.78 : 1;
             return { scale, count, opacityMul };
         }
 
@@ -86,12 +86,29 @@ document.addEventListener('DOMContentLoaded', () => {
             // Random properties (Avoid center area to not block 3D logo)
             const baseSize = 120 + Math.random() * 80; // 기준 120px ~ 200px (화면 크기에 따라 축소)
             
-            let posX, posY;
-            // 3D 로고(중앙 30% ~ 70% 영역) 피하기 로직
-            do {
-                posX = Math.random() * 85; // 0% ~ 85%
-                posY = Math.random() * 85; // 0% ~ 85%
-            } while (posX > 25 && posX < 75 && posY > 25 && posY < 75);
+            // 상단 빈 공간(0%~30%)에 더 많이 분포하도록 상단 가중 곡선 적용
+            const ratio = i / selectedImages.length;
+            const weighted = Math.pow(ratio, 1.55);
+            const posY = Math.min(86, Math.max(2, weighted * 84 + Math.random() * 5));
+
+            let posX;
+            if (posY <= 28) {
+                // 상단 빈 공간: 좌·중·우에 고르게 분산 배치 (한쪽 쏠림 방지)
+                const slot = i % 3;
+                posX = slot === 0
+                    ? 3 + Math.random() * 24       // 좌측 (3% ~ 27%)
+                    : slot === 1
+                        ? 32 + Math.random() * 24  // 중앙 (32% ~ 56%)
+                        : 62 + Math.random() * 22; // 우측 (62% ~ 84%)
+            } else if (posY < 70) {
+                // 중앙 로고·제목 영역: 좌우 가장자리 교차 배치
+                posX = (i % 2 === 0)
+                    ? Math.random() * 22           // 좌측 (0% ~ 22%)
+                    : 70 + Math.random() * 16;     // 우측 (70% ~ 86%)
+            } else {
+                // 하단 영역: 가로 전체
+                posX = 4 + Math.random() * 78;
+            }
             
             const initialRotZ = (Math.random() - 0.5) * 60; // -30 to 30 deg
             const initialRotY = (Math.random() - 0.5) * 40; // -20 to 20 deg
