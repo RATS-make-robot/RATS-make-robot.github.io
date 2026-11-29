@@ -71,11 +71,17 @@ html {
     transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1) !important;
 }
 
-.btn-primary:hover, .btn-secondary:hover, .btn-view-more:hover, .btn-back:hover, .join-btn-large:hover, .file-btn:hover {
+.btn-primary:hover, .btn-secondary:hover, .btn-view-more:hover, .join-btn-large:hover, .file-btn:hover {
     transform: translateY(-4px) scale(1.05) !important;
     box-shadow: 0 10px 25px rgba(0, 212, 255, 0.4), 0 0 15px rgba(168, 85, 247, 0.3) !important;
     filter: brightness(1.2) !important;
     border-color: #00d4ff !important;
+}
+
+.btn-back:hover {
+    transform: translateX(-4px) !important;
+    text-shadow: 0 0 12px rgba(0, 212, 255, 0.6);
+    box-shadow: none !important;
 }
 
 /* === Body 스타일 === */
@@ -2054,6 +2060,12 @@ body.dark-mode #why-join-table td b {
     font-weight: 700;
 }
 
+.join-card-grade {
+    font-size: 1rem;
+    font-weight: 500;
+    color: rgba(255, 255, 255, 0.6);
+}
+
 .join-schedule {
     list-style: none;
     padding: 0;
@@ -2068,7 +2080,7 @@ body.dark-mode #why-join-table td b {
     font-size: 0.95rem;
     color: rgba(255, 255, 255, 0.8);
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     gap: 0.8rem;
     flex-wrap: nowrap;
 }
@@ -2076,7 +2088,6 @@ body.dark-mode #why-join-table td b {
     flex: 1;
     word-break: keep-all;
     line-height: 1.4;
-    padding-top: 0.1rem;
 }
 
 .join-schedule .status {
@@ -2085,6 +2096,8 @@ body.dark-mode #why-join-table td b {
     font-size: 0.8rem;
     font-weight: 700;
     letter-spacing: 0.05em;
+    line-height: 1.2;
+    flex-shrink: 0;
 }
 
 .join-schedule .status.closed {
