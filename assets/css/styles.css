@@ -1973,6 +1973,57 @@ body.dark-mode #why-join-table td b {
     border: 1px solid rgba(34, 197, 94, 0.3);
 }
 
+.join-schedule .status.neutral {
+    background: rgba(0, 212, 255, 0.12);
+    color: #7dd3fc;
+    border: 1px solid rgba(0, 212, 255, 0.3);
+}
+
+.join-card-fee {
+    margin: 1.4rem 0 0;
+    padding-top: 1.1rem;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    color: rgba(255, 255, 255, 0.85);
+    font-size: 0.92rem;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+}
+
+.join-card-fee i {
+    color: #00d4ff;
+}
+
+.join-card-fee span {
+    color: rgba(255, 255, 255, 0.5);
+    font-weight: 400;
+    font-size: 0.85rem;
+}
+
+.join-schedule-note {
+    margin: 0.9rem 0 0;
+    color: rgba(255, 255, 255, 0.5);
+    font-size: 0.8rem;
+    line-height: 1.5;
+}
+
+.join-action-buttons {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 1rem;
+}
+
+.join-btn-kakao .kakao-icon {
+    width: 1.3em;
+    height: 1.3em;
+    fill: #FEE500;
+    flex-shrink: 0;
+}
+
 .join-deadline {
     color: rgba(255, 255, 255, 0.5);
     font-size: 0.9rem;
@@ -1985,6 +2036,66 @@ body.dark-mode #why-join-table td b {
 
 .join-deadline i {
     color: #fbbf24;
+}
+
+/* 재학생 전용 상세 영역: 신입생 안내와 시각적으로 분리 */
+.join-details-section {
+    max-width: 980px;
+    margin: 0 auto 2.5rem;
+    padding: 2rem 1.5rem 0.5rem;
+    border: 1px solid rgba(34, 197, 94, 0.25);
+    border-radius: 24px;
+    background: rgba(34, 197, 94, 0.03);
+}
+
+.join-details-section .join-details-header {
+    margin-top: 0;
+    margin-bottom: 1.2rem;
+}
+
+.join-details-notice {
+    max-width: 900px;
+    margin: 0 auto 2rem;
+    padding: 0.9rem 1.2rem;
+    display: flex;
+    align-items: flex-start;
+    gap: 0.7rem;
+    text-align: left;
+    background: rgba(251, 191, 36, 0.08);
+    border: 1px solid rgba(251, 191, 36, 0.3);
+    border-radius: 14px;
+}
+
+.join-details-notice i {
+    color: #fbbf24;
+    font-size: 1.3rem;
+    flex-shrink: 0;
+    margin-top: 0.1rem;
+}
+
+.join-details-notice p {
+    margin: 0;
+    color: rgba(255, 255, 255, 0.75);
+    font-size: 0.9rem;
+    line-height: 1.6;
+    word-break: keep-all;
+}
+
+.join-details-notice strong {
+    color: #fde68a;
+}
+
+.join-target-chip {
+    display: inline-block;
+    margin-left: 0.4rem;
+    padding: 0.15rem 0.55rem;
+    border-radius: 20px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    vertical-align: middle;
+    background: rgba(34, 197, 94, 0.15);
+    color: #86efac;
+    border: 1px solid rgba(34, 197, 94, 0.3);
 }
 
 /* Details Header */
@@ -2256,6 +2367,11 @@ body.dark-mode #why-join-table td b {
     .join-details-header {
         justify-content: center;
         gap: 0.8rem;
+    }
+
+    .join-details-section {
+        padding: 1.5rem 1rem 0.5rem;
+        border-radius: 20px;
     }
 
     .join-detail-card {
