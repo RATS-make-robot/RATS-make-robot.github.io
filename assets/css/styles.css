@@ -1317,6 +1317,47 @@ body.dark-mode #why-join-table td b {
     font-weight: 700;
 }
 
+.hero-desc {
+    max-width: 640px;
+    margin: 0 auto;
+    padding: 1.1rem 1.5rem;
+    background: rgba(10, 14, 26, 0.45);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 18px;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+}
+
+.hero-desc p {
+    margin: 0.3rem 0;
+    color: rgba(255, 255, 255, 0.72);
+    font-size: 0.95rem;
+    line-height: 1.65;
+    word-break: keep-all;
+    text-shadow: 0 0 8px rgba(0, 0, 0, 0.8);
+}
+
+.hero-desc strong {
+    color: #00d4ff;
+    font-weight: 700;
+}
+
+.hero-desc .hero-desc-welcome {
+    margin-top: 0.6rem;
+    color: #fff;
+    font-weight: 600;
+}
+
+@media (max-width: 768px) {
+    .hero-desc {
+        padding: 0.9rem 1.1rem;
+    }
+
+    .hero-desc p {
+        font-size: 0.88rem;
+    }
+}
+
 .hero-buttons {
     display: flex;
     gap: 1rem;
