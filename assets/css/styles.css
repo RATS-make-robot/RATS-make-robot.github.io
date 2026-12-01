@@ -175,14 +175,18 @@ body::before {
     animation: fadeInUp 1s ease-out, floatLogo 6s ease-in-out infinite;
 }
 
-/* 페이지 내 모든 이미지 선택 및 모바일 롱프레스(꾹 누르기) 다운로드 방지 */
-img {
+/* 페이지 내 모든 이미지·비디오 선택 및 모바일 롱프레스(꾹 누르기) 다운로드 방지 */
+img, video {
     -webkit-user-select: none;
     -moz-user-select: none;
     -ms-user-select: none;
     user-select: none;
     -webkit-user-drag: none;
     -webkit-touch-callout: none;
+}
+
+video {
+    display: block;
 }
 
 #hero img {
@@ -927,7 +931,7 @@ body.dark-mode #why-join-table td b {
     text-shadow: 0 0 10px rgba(255, 255, 255, 0.3);
 }
 
-/* 공통 배경 이미지 속성 (프로젝트, 세미나 카드) */
+/* 공통 배경 이미지·비디오 속성 (프로젝트, 세미나 카드) */
 .card-bg-image {
     position: absolute;
     top: 0; left: 0; width: 100%; height: 100%;
@@ -938,9 +942,44 @@ body.dark-mode #why-join-table td b {
     transition: transform 0.5s ease, opacity 0.5s ease;
 }
 
-.project-card:hover .card-bg-image, .seminar-card:hover .card-bg-image {
+video.card-bg-image,
+.card-bg-video {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+    pointer-events: none;
+}
+
+.card-bg-video[controls] {
+    pointer-events: auto;
+    opacity: 0.4;
+}
+
+.project-card:has(.card-bg-video[controls]) .card-content,
+.seminar-card:has(.card-bg-video[controls]) .card-content {
+    pointer-events: none;
+    padding-bottom: 2.75rem;
+}
+
+.project-card:has(.card-bg-video[controls]) .card-content a,
+.project-card:has(.card-bg-video[controls]) .card-content button,
+.seminar-card:has(.card-bg-video[controls]) .card-content a,
+.seminar-card:has(.card-bg-video[controls]) .card-content button {
+    pointer-events: auto;
+}
+
+.project-card:hover .card-bg-image, .seminar-card:hover .card-bg-image,
+.project-card:hover video.card-bg-image, .seminar-card:hover video.card-bg-image {
     transform: scale(1.1);
     opacity: 0.4;
+}
+
+.project-card:hover .card-bg-video[controls],
+.seminar-card:hover .card-bg-video[controls] {
+    transform: none;
+    opacity: 0.55;
 }
 
 /* 다중 이미지 프로젝트 카드 배경 전환 */

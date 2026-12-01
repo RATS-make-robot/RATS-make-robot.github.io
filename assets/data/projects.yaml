@@ -224,7 +224,12 @@ projects:
       - title: "7축 로봇 팔 제어, 시뮬레이션 및 이를 이용한 다트 던지기"
         description: "7축 로봇 팔 제어, 시뮬레이션 및 이를 이용한 다트 던지기"
         team: "이한얼, 김규목"
-        image: "assets/images/sections/projects/2022/dart.gif"
+        video:
+          webm: "assets/images/sections/projects/2022/dart.webm"
+          mp4: "assets/images/sections/projects/2022/dart.mp4"
+          poster: "assets/images/sections/projects/2022/dart.jpg"
+          width: 400
+          height: 400
         tags: ["2022"]
         duration: "2022년"
 
@@ -328,7 +333,12 @@ projects:
       - title: "2자유도 공 균형 제어 시스템"
         description: "터치스크린 센서를 이용한 PID 균형 제어 로봇."
         team: "김성현"
-        image: "assets/images/sections/projects/2019/ball.gif"
+        video:
+          webm: "assets/images/sections/projects/2019/ball.webm"
+          mp4: "assets/images/sections/projects/2019/ball.mp4"
+          poster: "assets/images/sections/projects/2019/ball.jpg"
+          width: 400
+          height: 400
         tags: ["2019"]
         duration: "2019년 3월 ~ 2019년 7월"
         links:

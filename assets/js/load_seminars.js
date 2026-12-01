@@ -17,6 +17,24 @@ document.addEventListener('DOMContentLoaded', () => {
                 seminarContainer.innerHTML = '';
 
                 if (seminarsData.seminars) {
+                    const escapeAttr = (str) => String(str || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+                    const renderSeminarMedia = (seminar) => {
+                        if (seminar.video) {
+                            const v = seminar.video;
+                            const widthAttr = v.width ? ` width="${v.width}"` : '';
+                            const heightAttr = v.height ? ` height="${v.height}"` : '';
+                            const posterAttr = v.poster ? ` poster="${escapeAttr(v.poster)}"` : '';
+                            const ariaAttr = ` aria-label="${escapeAttr(seminar.title || '세미나 영상')}"`;
+                            const webmSource = v.webm ? `<source data-src="${escapeAttr(v.webm)}" type="video/webm">` : '';
+                            const mp4Source = v.mp4 ? `<source data-src="${escapeAttr(v.mp4)}" type="video/mp4">` : '';
+                            return `<video class="card-bg-image card-bg-video" data-lazy-video muted loop playsinline preload="none"${posterAttr}${widthAttr}${heightAttr}${ariaAttr}>${webmSource}${mp4Source}</video>`;
+                        }
+                        if (seminar.image) {
+                            return `<div class="card-bg-image" style="background-image: url('${seminar.image}')"></div>`;
+                        }
+                        return '';
+                    };
+
                     // 상세 페이지 모드
                     if (window.isSeminarDetailPage) {
                         seminarsData.seminars.forEach(seminar => {
@@ -24,7 +42,7 @@ document.addEventListener('DOMContentLoaded', () => {
                             seminarCard.className = 'seminar-card';
 
                             seminarCard.innerHTML = `
-                                ${seminar.image ? `<div class="card-bg-image" style="background-image: url('${seminar.image}')"></div>` : ''}
+                                ${renderSeminarMedia(seminar)}
                                 <div class="card-content">
                                     <h3>${seminar.title}</h3>
                                     <div class="seminar-card-info">
@@ -55,7 +73,7 @@ document.addEventListener('DOMContentLoaded', () => {
                             seminarCard.style.display = 'none'; // 초기에는 모두 숨김
                             
                             seminarCard.innerHTML = `
-                                ${seminar.image ? `<div class="card-bg-image" style="background-image: url('${seminar.image}')"></div>` : ''}
+                                ${renderSeminarMedia(seminar)}
                                 <div class="card-content">
                                     <h3>${seminar.title}</h3>
                                     <div class="seminar-card-info">

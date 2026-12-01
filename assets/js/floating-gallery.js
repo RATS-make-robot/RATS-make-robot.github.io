@@ -16,7 +16,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const pData = jsyaml.load(projectsYaml);
                 if (pData && pData.projects) {
                     pData.projects.forEach(p => {
-                        if (p.image && !p.image.toLowerCase().endsWith('.gif')) imageUrls.push(p.image);
+                        if (p.image) imageUrls.push(p.image);
                     });
                 }
             }
@@ -24,7 +24,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 const sData = jsyaml.load(seminarsYaml);
                 if (sData && sData.seminars) {
                     sData.seminars.forEach(s => {
-                        if (s.image && !s.image.toLowerCase().endsWith('.gif')) imageUrls.push(s.image);
+                        if (s.image) imageUrls.push(s.image);
                     });
                 }
             }
@@ -80,6 +80,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
         selectedImages.forEach((url, i) => {
             const img = document.createElement('img');
+            img.loading = 'lazy';
+            img.decoding = 'async';
             img.src = url;
             img.className = 'gallery-img';
             

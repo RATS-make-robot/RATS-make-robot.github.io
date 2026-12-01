@@ -175,5 +175,10 @@ seminars:
     description: "라인트레이서 로봇을 제작하며 임베디드 기초를 다집니다"
     organizer: "RATS"
     period: "2022년"
-    image: "assets/images/sections/seminars/2022/linetracer.gif"
+    video:
+      webm: "assets/images/sections/seminars/2022/linetracer.webm"
+      mp4: "assets/images/sections/seminars/2022/linetracer.mp4"
+      poster: "assets/images/sections/seminars/2022/linetracer.jpg"
+      width: 600
+      height: 360
     link: "https://github.com/RATS-make-robot/2022-freshman-linetracer"

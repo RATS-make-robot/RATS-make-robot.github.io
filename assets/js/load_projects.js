@@ -110,7 +110,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     }
                     setTimeout(() => { projectCard.classList.add('visible'); }, 100 * (index + 1));
 
-                    // Background Image Overlay (다중 이미지 지원)
+                    // Background Media Overlay (비디오 또는 다중 이미지 지원)
                     const imageList = Array.isArray(project.images) && project.images.length > 0
                         ? project.images
                         : (project.image ? [project.image] : []);
@@ -118,7 +118,36 @@ document.addEventListener('DOMContentLoaded', () => {
                     const bgLayers = [];
                     let currentImageIdx = 0;
 
-                    if (imageList.length === 1) {
+                    if (project.video) {
+                        const video = document.createElement('video');
+                        video.className = 'card-bg-image card-bg-video';
+                        video.setAttribute('data-lazy-video', '');
+                        video.muted = true;
+                        video.setAttribute('muted', '');
+                        video.loop = true;
+                        video.setAttribute('loop', '');
+                        video.playsInline = true;
+                        video.setAttribute('playsinline', '');
+                        video.setAttribute('preload', 'none');
+                        if (project.video.poster) video.setAttribute('poster', project.video.poster);
+                        if (project.video.width) video.setAttribute('width', String(project.video.width));
+                        if (project.video.height) video.setAttribute('height', String(project.video.height));
+                        video.setAttribute('aria-label', project.title || '프로젝트 영상');
+
+                        if (project.video.webm) {
+                            const srcWebm = document.createElement('source');
+                            srcWebm.setAttribute('data-src', project.video.webm);
+                            srcWebm.setAttribute('type', 'video/webm');
+                            video.appendChild(srcWebm);
+                        }
+                        if (project.video.mp4) {
+                            const srcMp4 = document.createElement('source');
+                            srcMp4.setAttribute('data-src', project.video.mp4);
+                            srcMp4.setAttribute('type', 'video/mp4');
+                            video.appendChild(srcMp4);
+                        }
+                        projectCard.appendChild(video);
+                    } else if (imageList.length === 1) {
                         const bgDiv = document.createElement('div');
                         bgDiv.className = 'card-bg-image';
                         bgDiv.style.backgroundImage = `url('${imageList[0]}')`;
