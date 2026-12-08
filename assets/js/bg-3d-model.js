@@ -50,9 +50,11 @@ class Background3D {
         this.isGyroEnabled = Boolean(CONFIG.enableAndroidGyro) && this.mobileOS === 'android';
         this.isTouching = false; // 현재 화면 터치 중 여부
         this.hasGyroData = false; // 유효한 자이로센서 데이터 수신 여부
+        this.gyroSource = 'none'; // 'none' | 'orientation' | 'motion'
         this.gyroBaseBeta = null; // 초기 기기 기울기(beta) 기준값
         this.gyroTarget = new THREE.Vector2(0, 0); // 자이로 목표 값 (-1 ~ 1)
         this.gyro = new THREE.Vector2(0, 0);       // 현재 자이로 값 (보간됨)
+        this.gyroDebugEl = null;                   // ?gyroDebug=1 확인용 오버레이
 
         this.init();
         this.animate();
@@ -62,17 +64,18 @@ class Background3D {
     detectMobileOS() {
         const ua = navigator.userAgent || navigator.vendor || window.opera || '';
         const platform = navigator.platform || '';
+        const uaDataPlatform = (navigator.userAgentData && navigator.userAgentData.platform) || '';
         const maxTouchPoints = navigator.maxTouchPoints || 0;
 
         // iOS 감지 (iPhone, iPad, iPod 및 iPadOS 13+ 데스크톱 모드 포함)
         const isIOS = /iPad|iPhone|iPod/i.test(ua) ||
-            (platform === 'MacIntel' && maxTouchPoints > 1) ||
-            (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function');
+            /iOS/i.test(uaDataPlatform) ||
+            (platform === 'MacIntel' && maxTouchPoints > 1);
 
         if (isIOS) return 'ios';
 
-        // Android 감지
-        if (/Android/i.test(ua)) return 'android';
+        // Android 감지 (UA 및 User-Agent Client Hints 포함)
+        if (/Android/i.test(ua) || /Android/i.test(uaDataPlatform)) return 'android';
 
         return 'other';
     }
@@ -145,12 +148,30 @@ class Background3D {
             this.isTouching = false;
         }, { passive: true });
 
+        window.addEventListener('blur', () => {
+            this.isTouching = false;
+        }, { passive: true });
+
         // 안드로이드 전용 자이로센서 리스너 등록 (CONFIG.enableAndroidGyro가 true일 때만 동작)
-        if (this.isGyroEnabled && typeof window.DeviceOrientationEvent !== 'undefined') {
-            window.addEventListener('deviceorientation', (e) => this.onDeviceOrientation(e), { passive: true });
+        if (this.isGyroEnabled) {
+            if ('ondeviceorientation' in window || typeof window.DeviceOrientationEvent !== 'undefined') {
+                window.addEventListener('deviceorientation', (e) => this.onDeviceOrientation(e), { passive: true });
+            }
+            if ('ondeviceorientationabsolute' in window) {
+                window.addEventListener('deviceorientationabsolute', (e) => this.onDeviceOrientation(e), { passive: true });
+            }
+            // 일부 안드로이드 기기/브라우저에서 deviceorientation이 비어있을 때 가속도계(devicemotion) 폴백
+            if ('ondevicemotion' in window || typeof window.DeviceMotionEvent !== 'undefined') {
+                window.addEventListener('devicemotion', (e) => this.onDeviceMotion(e), { passive: true });
+            }
             window.addEventListener('orientationchange', () => {
                 this.gyroBaseBeta = null;
             }, { passive: true });
+        }
+
+        // URL에 ?gyroDebug=1 이 있을 때만 센서 상태 디버그 오버레이 표시
+        if (typeof URLSearchParams !== 'undefined' && new URLSearchParams(window.location.search).get('gyroDebug') === '1') {
+            this.initGyroDebugOverlay();
         }
 
         // 7. 파일 업로드 리스너
@@ -300,37 +321,42 @@ class Background3D {
         this.pointerTarget.y = -(y / rect.height) * 2 + 1;
     }
 
-    onDeviceOrientation(event) {
-        if (!this.isGyroEnabled) return;
-        if (event.beta === null || event.gamma === null || typeof event.beta !== 'number' || typeof event.gamma !== 'number') {
-            return;
+    initGyroDebugOverlay() {
+        const el = document.createElement('div');
+        el.style.cssText = 'position:fixed;top:10px;left:10px;z-index:99999;background:rgba(0,0,0,0.75);color:#00d4ff;font:12px/1.4 monospace;padding:8px 10px;border-radius:8px;pointer-events:none;white-space:pre;';
+        document.body.appendChild(el);
+        this.gyroDebugEl = el;
+    }
+
+    getScreenOrientationAngle() {
+        if (window.screen && window.screen.orientation && typeof window.screen.orientation.angle === 'number') {
+            return window.screen.orientation.angle;
         }
+        return typeof window.orientation === 'number' ? window.orientation : 0;
+    }
 
-        // 화면 회전 각도 반영 (세로/가로 모드 대응)
-        const angle = (window.screen && window.screen.orientation && typeof window.screen.orientation.angle === 'number')
-            ? window.screen.orientation.angle
-            : (typeof window.orientation === 'number' ? window.orientation : 0);
-
-        let tiltX = event.gamma;
-        let tiltY = event.beta;
+    applyGyroTilt(rawGamma, rawBeta) {
+        const angle = this.getScreenOrientationAngle();
+        let tiltX = rawGamma;
+        let tiltY = rawBeta;
 
         if (angle === 90) {
-            tiltX = event.beta;
-            tiltY = -event.gamma;
+            tiltX = rawBeta;
+            tiltY = -rawGamma;
         } else if (angle === -90 || angle === 270) {
-            tiltX = -event.beta;
-            tiltY = event.gamma;
+            tiltX = -rawBeta;
+            tiltY = rawGamma;
         } else if (angle === 180) {
-            tiltX = -event.gamma;
-            tiltY = -event.beta;
+            tiltX = -rawGamma;
+            tiltY = -rawBeta;
         }
 
-        // 처음 수신된 기기 기울기를 기준 자세로 설정 (손에 들고 보는 각도 보정)
+        // 처음 수신된 유효한 기기 기울기를 기준 자세로 설정 (손에 들고 보는 각도 보정)
         if (this.gyroBaseBeta === null) {
             this.gyroBaseBeta = tiltY;
         }
 
-        const maxTiltDeg = 35;
+        const maxTiltDeg = 30;
         const normX = Math.max(-1, Math.min(1, tiltX / maxTiltDeg));
         const normY = Math.max(-1, Math.min(1, (tiltY - this.gyroBaseBeta) / maxTiltDeg));
 
@@ -339,12 +365,45 @@ class Background3D {
         this.hasGyroData = true;
     }
 
+    onDeviceOrientation(event) {
+        if (!this.isGyroEnabled) return;
+        if (event.beta === null || event.gamma === null || typeof event.beta !== 'number' || typeof event.gamma !== 'number') {
+            return;
+        }
+
+        // 일부 안드로이드 브라우저에서 센서 초기화 직전 (0, 0, 0) 더미 이벤트가 먼저 오는 경우 무시
+        if (!this.hasGyroData && event.alpha === 0 && event.beta === 0 && event.gamma === 0) {
+            return;
+        }
+
+        this.gyroSource = 'orientation';
+        this.applyGyroTilt(event.gamma, event.beta);
+    }
+
+    onDeviceMotion(event) {
+        if (!this.isGyroEnabled || this.gyroSource === 'orientation') return;
+        const acc = event.accelerationIncludingGravity;
+        if (!acc || typeof acc.x !== 'number' || typeof acc.y !== 'number' || typeof acc.z !== 'number') {
+            return;
+        }
+        if (acc.x === 0 && acc.y === 0 && acc.z === 0) return;
+
+        // 중력 가속도 벡터로부터 좌우(gamma), 앞뒤(beta) 기울기(deg) 계산
+        const radToDeg = 180 / Math.PI;
+        const rawGamma = Math.atan2(-acc.x, Math.sqrt(acc.y * acc.y + acc.z * acc.z)) * radToDeg;
+        const rawBeta = Math.atan2(acc.y, acc.z) * radToDeg;
+
+        this.gyroSource = 'motion';
+        this.applyGyroTilt(rawGamma, rawBeta);
+    }
+
     animate() {
         requestAnimationFrame(() => this.animate());
 
         const dt = Math.min(0.05, this.clock.getDelta());
         const currentTime = Date.now();
         const smoothFactor = 1 - Math.pow(0.001, dt);
+        const gyroSmoothFactor = 1 - Math.pow(0.0001, dt);
 
         this.scroll = this.lerp(this.scroll, this.scrollTarget, smoothFactor);
 
@@ -357,12 +416,12 @@ class Background3D {
         const useGyro = this.isGyroEnabled && this.hasGyroData && !this.isTouching && shouldShowIdle;
 
         if (useGyro) {
-            this.gyro.x = this.lerp(this.gyro.x, this.gyroTarget.x, smoothFactor);
-            this.gyro.y = this.lerp(this.gyro.y, this.gyroTarget.y, smoothFactor);
+            this.gyro.x = this.lerp(this.gyro.x, this.gyroTarget.x, gyroSmoothFactor);
+            this.gyro.y = this.lerp(this.gyro.y, this.gyroTarget.y, gyroSmoothFactor);
 
-            // 자이로 값으로 시선 타겟을 부드럽게 갱신
-            this.pointerTarget.x = this.lerp(this.pointerTarget.x, this.gyro.x, smoothFactor);
-            this.pointerTarget.y = this.lerp(this.pointerTarget.y, this.gyro.y, smoothFactor);
+            // 자이로 값을 시선 타겟에 직접 반영 (이중 보간 지연 방지)
+            this.pointerTarget.x = this.gyro.x;
+            this.pointerTarget.y = this.gyro.y;
         } else {
             this.gyro.x = this.lerp(this.gyro.x, 0, smoothFactor);
             this.gyro.y = this.lerp(this.gyro.y, 0, smoothFactor);
@@ -379,8 +438,9 @@ class Background3D {
             }
         }
 
-        this.pointer.x = this.lerp(this.pointer.x, this.pointerTarget.x, smoothFactor);
-        this.pointer.y = this.lerp(this.pointer.y, this.pointerTarget.y, smoothFactor);
+        const activeSmooth = useGyro ? gyroSmoothFactor : smoothFactor;
+        this.pointer.x = this.lerp(this.pointer.x, this.pointerTarget.x, activeSmooth);
+        this.pointer.y = this.lerp(this.pointer.y, this.pointerTarget.y, activeSmooth);
 
         // 2. 카메라 움직임 (스크롤 + 마우스 시선)
         // 스크롤을 내릴수록 카메라가 가까워짐 (Zoom In) 또는 뒤따라옴
@@ -405,16 +465,23 @@ class Background3D {
             // 마우스/자이로에 따라 모델이 바라보는 방향 회전 (기울기)
             // X축 회전 (위아래): 마우스/자이로 Y 영향
             // Z축 회전 (좌우 기울기): 마우스/자이로 X 영향
-            const targetRotX = this.pointer.y * 0.3 + this.gyro.y * 0.35;
-            const targetRotZ = this.pointer.x * 0.2 + this.gyro.x * 0.3;
+            const targetRotX = this.pointer.y * 0.3 + this.gyro.y * 0.8;
+            const targetRotZ = this.pointer.x * 0.2 - this.gyro.x * 0.45;
 
-            this.modelGroup.rotation.x = this.lerp(this.modelGroup.rotation.x, targetRotX, smoothFactor);
-            this.modelGroup.rotation.z = this.lerp(this.modelGroup.rotation.z, targetRotZ, smoothFactor);
+            this.modelGroup.rotation.x = this.lerp(this.modelGroup.rotation.x, targetRotX, activeSmooth);
+            this.modelGroup.rotation.z = this.lerp(this.modelGroup.rotation.z, targetRotZ, activeSmooth);
 
             // 자이로 활성화 시 좌우 기울기에 따른 Y축 추가 회전 반응
             if (this.model) {
-                const targetModelRotY = this.gyro.x * 0.6;
-                this.model.rotation.y = this.lerp(this.model.rotation.y, targetModelRotY, smoothFactor);
+                const targetModelRotY = this.gyro.x * 1.2;
+                this.model.rotation.y = this.lerp(this.model.rotation.y, targetModelRotY, activeSmooth);
+            }
+
+            if (this.gyroDebugEl) {
+                this.gyroDebugEl.textContent =
+                    `os=${this.mobileOS} enabled=${this.isGyroEnabled}\n` +
+                    `src=${this.gyroSource} active=${useGyro} touch=${this.isTouching}\n` +
+                    `gyro=(${this.gyro.x.toFixed(2)}, ${this.gyro.y.toFixed(2)}) secure=${window.isSecureContext}`;
             }
 
             // PC/태블릿(너비 768px 이상)일 때: 
