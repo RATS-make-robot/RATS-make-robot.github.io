@@ -9,6 +9,9 @@
    2. 모델 크기나 위치 조절:
       - scale: 모델 크기 (기본값 1.0)
       - color: 모델 색상 (16진수)
+
+   3. 모바일(안드로이드) 자이로센서 3D 회전 켜기/끄기:
+      - enableAndroidGyro: true(켜기) / false(끄기)
    ========================================================================= */
 
 const CONFIG = {
@@ -16,7 +19,8 @@ const CONFIG = {
     color: 0x00d4ff,                     // 모델 색상 (형광 하늘색)
     scale: 0.15,                         // 모델 기본 크기 (폴백은 자동 조정됨)
     wireframe: true,                     // 와이어프레임 모드
-    opacity: 0.4                         // 투명도
+    opacity: 0.4,                        // 투명도
+    enableAndroidGyro: true              // 안드로이드 자이로센서 회전 기능 ON/OFF (true: 켜기, false: 끄기)
 };
 
 class Background3D {
@@ -41,8 +45,36 @@ class Background3D {
         this.lastMouseMoveTime = 0; // 마지막 마우스 움직임 시간
         this.isMouseMoving = false; // 마우스 움직임 활성화 여부
 
+        // 모바일 OS 구분 및 안드로이드 자이로센서 상태
+        this.mobileOS = this.detectMobileOS(); // 'ios' | 'android' | 'other'
+        this.isGyroEnabled = Boolean(CONFIG.enableAndroidGyro) && this.mobileOS === 'android';
+        this.isTouching = false; // 현재 화면 터치 중 여부
+        this.hasGyroData = false; // 유효한 자이로센서 데이터 수신 여부
+        this.gyroBaseBeta = null; // 초기 기기 기울기(beta) 기준값
+        this.gyroTarget = new THREE.Vector2(0, 0); // 자이로 목표 값 (-1 ~ 1)
+        this.gyro = new THREE.Vector2(0, 0);       // 현재 자이로 값 (보간됨)
+
         this.init();
         this.animate();
+    }
+
+    // 모바일 OS 판별 (iOS / Android 구분)
+    detectMobileOS() {
+        const ua = navigator.userAgent || navigator.vendor || window.opera || '';
+        const platform = navigator.platform || '';
+        const maxTouchPoints = navigator.maxTouchPoints || 0;
+
+        // iOS 감지 (iPhone, iPad, iPod 및 iPadOS 13+ 데스크톱 모드 포함)
+        const isIOS = /iPad|iPhone|iPod/i.test(ua) ||
+            (platform === 'MacIntel' && maxTouchPoints > 1) ||
+            (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function');
+
+        if (isIOS) return 'ios';
+
+        // Android 감지
+        if (/Android/i.test(ua)) return 'android';
+
+        return 'other';
     }
 
     // 선형 보간 함수 (부드러운 움직임)
@@ -97,10 +129,29 @@ class Background3D {
         this.resizeObserver = new ResizeObserver(() => this.onWindowResize());
         this.resizeObserver.observe(this.container);
 
-        // 터치 디바이스 대응 (터치 시작 시 마우스 모드 강제 종료)
+        // 터치 디바이스 대응 (터치 시작 시 마우스 모드 강제 종료 + 터치 상태 추적)
         window.addEventListener('touchstart', () => {
             this.isMouseMoving = false;
+            this.isTouching = true;
         }, { passive: true });
+
+        window.addEventListener('touchend', (e) => {
+            if (!e.touches || e.touches.length === 0) {
+                this.isTouching = false;
+            }
+        }, { passive: true });
+
+        window.addEventListener('touchcancel', () => {
+            this.isTouching = false;
+        }, { passive: true });
+
+        // 안드로이드 전용 자이로센서 리스너 등록 (CONFIG.enableAndroidGyro가 true일 때만 동작)
+        if (this.isGyroEnabled && typeof window.DeviceOrientationEvent !== 'undefined') {
+            window.addEventListener('deviceorientation', (e) => this.onDeviceOrientation(e), { passive: true });
+            window.addEventListener('orientationchange', () => {
+                this.gyroBaseBeta = null;
+            }, { passive: true });
+        }
 
         // 7. 파일 업로드 리스너
         const fileInput = document.getElementById('modelFile');
@@ -249,6 +300,45 @@ class Background3D {
         this.pointerTarget.y = -(y / rect.height) * 2 + 1;
     }
 
+    onDeviceOrientation(event) {
+        if (!this.isGyroEnabled) return;
+        if (event.beta === null || event.gamma === null || typeof event.beta !== 'number' || typeof event.gamma !== 'number') {
+            return;
+        }
+
+        // 화면 회전 각도 반영 (세로/가로 모드 대응)
+        const angle = (window.screen && window.screen.orientation && typeof window.screen.orientation.angle === 'number')
+            ? window.screen.orientation.angle
+            : (typeof window.orientation === 'number' ? window.orientation : 0);
+
+        let tiltX = event.gamma;
+        let tiltY = event.beta;
+
+        if (angle === 90) {
+            tiltX = event.beta;
+            tiltY = -event.gamma;
+        } else if (angle === -90 || angle === 270) {
+            tiltX = -event.beta;
+            tiltY = event.gamma;
+        } else if (angle === 180) {
+            tiltX = -event.gamma;
+            tiltY = -event.beta;
+        }
+
+        // 처음 수신된 기기 기울기를 기준 자세로 설정 (손에 들고 보는 각도 보정)
+        if (this.gyroBaseBeta === null) {
+            this.gyroBaseBeta = tiltY;
+        }
+
+        const maxTiltDeg = 35;
+        const normX = Math.max(-1, Math.min(1, tiltX / maxTiltDeg));
+        const normY = Math.max(-1, Math.min(1, (tiltY - this.gyroBaseBeta) / maxTiltDeg));
+
+        this.gyroTarget.x = normX;
+        this.gyroTarget.y = normY;
+        this.hasGyroData = true;
+    }
+
     animate() {
         requestAnimationFrame(() => this.animate());
 
@@ -263,15 +353,30 @@ class Background3D {
         const inactivityDuration = currentTime - this.lastMouseMoveTime;
         const shouldShowIdle = !this.isMouseMoving || inactivityDuration > 2000;
 
-        if (shouldShowIdle) {
-            const time = this.clock.getElapsedTime();
-            // 부드러운 8자 형태 움직임 시뮬레이션
-            const idleX = Math.sin(time * 0.5) * 0.15;
-            const idleY = Math.cos(time * 0.7) * 0.1;
+        // 안드로이드에서 터치하지 않고 기존 터치/포인터 회전이 비활성 상태일 때만 자이로 사용
+        const useGyro = this.isGyroEnabled && this.hasGyroData && !this.isTouching && shouldShowIdle;
 
-            // 현재 타겟을 Idle 위치로 서서히 보정
-            this.pointerTarget.x = this.lerp(this.pointerTarget.x, idleX, smoothFactor);
-            this.pointerTarget.y = this.lerp(this.pointerTarget.y, idleY, smoothFactor);
+        if (useGyro) {
+            this.gyro.x = this.lerp(this.gyro.x, this.gyroTarget.x, smoothFactor);
+            this.gyro.y = this.lerp(this.gyro.y, this.gyroTarget.y, smoothFactor);
+
+            // 자이로 값으로 시선 타겟을 부드럽게 갱신
+            this.pointerTarget.x = this.lerp(this.pointerTarget.x, this.gyro.x, smoothFactor);
+            this.pointerTarget.y = this.lerp(this.pointerTarget.y, this.gyro.y, smoothFactor);
+        } else {
+            this.gyro.x = this.lerp(this.gyro.x, 0, smoothFactor);
+            this.gyro.y = this.lerp(this.gyro.y, 0, smoothFactor);
+
+            if (shouldShowIdle) {
+                const time = this.clock.getElapsedTime();
+                // 부드러운 8자 형태 움직임 시뮬레이션
+                const idleX = Math.sin(time * 0.5) * 0.15;
+                const idleY = Math.cos(time * 0.7) * 0.1;
+
+                // 현재 타겟을 Idle 위치로 서서히 보정
+                this.pointerTarget.x = this.lerp(this.pointerTarget.x, idleX, smoothFactor);
+                this.pointerTarget.y = this.lerp(this.pointerTarget.y, idleY, smoothFactor);
+            }
         }
 
         this.pointer.x = this.lerp(this.pointer.x, this.pointerTarget.x, smoothFactor);
@@ -297,14 +402,20 @@ class Background3D {
             // 기본 자동 회전
             this.modelGroup.rotation.y += dt * 0.2;
 
-            // 마우스 위치에 따라 모델이 바라보는 방향 회전 (기울기)
-            // X축 회전 (위아래): 마우스 Y 영향
-            // Y축 회전 (좌우): 마우스 X 영향
-            const targetRotX = this.pointer.y * 0.3;
-            const targetRotZ = this.pointer.x * 0.2;
+            // 마우스/자이로에 따라 모델이 바라보는 방향 회전 (기울기)
+            // X축 회전 (위아래): 마우스/자이로 Y 영향
+            // Z축 회전 (좌우 기울기): 마우스/자이로 X 영향
+            const targetRotX = this.pointer.y * 0.3 + this.gyro.y * 0.35;
+            const targetRotZ = this.pointer.x * 0.2 + this.gyro.x * 0.3;
 
             this.modelGroup.rotation.x = this.lerp(this.modelGroup.rotation.x, targetRotX, smoothFactor);
             this.modelGroup.rotation.z = this.lerp(this.modelGroup.rotation.z, targetRotZ, smoothFactor);
+
+            // 자이로 활성화 시 좌우 기울기에 따른 Y축 추가 회전 반응
+            if (this.model) {
+                const targetModelRotY = this.gyro.x * 0.6;
+                this.model.rotation.y = this.lerp(this.model.rotation.y, targetModelRotY, smoothFactor);
+            }
 
             // PC/태블릿(너비 768px 이상)일 때: 
             // 홈(메인) 페이지에서는 우측(2.0)에서 중앙(0)으로 부드럽게 이동,

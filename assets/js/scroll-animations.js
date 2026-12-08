@@ -162,13 +162,25 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     
-    // 윈도우 크기 조절 시 인디케이터 위치 및 크기 재조정
-    window.addEventListener('resize', () => {
+    // 윈도우 크기 조절 및 폰트 로드 시 인디케이터 위치 및 크기 재조정
+    const syncActiveIndicator = () => {
         const currentActive = document.querySelector('.nav-item.active');
         if (currentActive) {
             updateIndicator(currentActive);
         }
-    });
+    };
+
+    window.addEventListener('resize', syncActiveIndicator);
+
+    if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(syncActiveIndicator);
+    }
+
+    const navContainer = document.querySelector('.floating-nav-container');
+    if (navContainer && typeof ResizeObserver !== 'undefined') {
+        const navResizeObserver = new ResizeObserver(syncActiveIndicator);
+        navResizeObserver.observe(navContainer);
+    }
 
     // 초기 활성화 상태 지정
     setTimeout(() => {

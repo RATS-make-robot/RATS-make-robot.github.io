@@ -4,10 +4,14 @@
    ============================================ */
 
 /* === 폰트 임포트 === */
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap');
 
 /* === CSS 변수 정의 === */
 :root {
+    /* 타이포그래피 */
+    --font-sans: 'Pretendard', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --font-display: 'Space Grotesk', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-mono: 'JetBrains Mono', 'Pretendard', monospace;
     /* 컬러 팔레트 - 사이버 테크 테마 */
     --color-bg-primary: #0a0e1a;
     --color-bg-secondary: #111827;
@@ -57,6 +61,7 @@
 
 html {
     scroll-behavior: smooth;
+    background-color: #0a0e1a;
 }
 
 /* === 전역 리셋 === */
@@ -64,6 +69,20 @@ html {
     margin: 0;
     padding: 0;
     box-sizing: border-box;
+}
+
+/* === 텍스트 드래그 선택 스타일 === */
+::selection {
+    background: rgba(0, 212, 255, 0.3);
+    color: #f8fafc;
+    -webkit-text-fill-color: #f8fafc;
+    text-shadow: 0 0 8px rgba(0, 212, 255, 0.45);
+}
+
+::-moz-selection {
+    background: rgba(0, 212, 255, 0.3);
+    color: #f8fafc;
+    text-shadow: 0 0 8px rgba(0, 212, 255, 0.45);
 }
 
 /* === 통합 버튼 호버 효과 (모든 링크/버튼이 명확히 인식되도록) === */
@@ -86,12 +105,13 @@ html {
 
 /* === Body 스타일 === */
 body {
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-    background: linear-gradient(135deg, #0a0e1a 0%, #111827 50%, #1a1f35 100%);
-    background-attachment: fixed;
+    font-family: var(--font-sans);
+    background-color: transparent;
     color: var(--color-text-primary);
-    line-height: 1.6;
-    /* 1.7 -> 1.6 가독성 조정 */
+    line-height: 1.65;
+    letter-spacing: -0.015em;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
     padding-top: 0;
     overflow-x: hidden;
 
@@ -103,19 +123,32 @@ body {
     position: relative;
 }
 
+h1, h2, h3, .section-title {
+    font-family: var(--font-display);
+    letter-spacing: -0.025em;
+}
+
+body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: linear-gradient(135deg, #0a0e1a 0%, #111827 50%, #1a1f35 100%);
+    pointer-events: none;
+    z-index: -1;
+    transform: translateZ(0);
+}
+
 body::before {
     content: '';
     position: fixed;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
+    inset: 0;
     background-image:
         repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0, 212, 255, 0.03) 2px, rgba(0, 212, 255, 0.03) 4px),
         repeating-linear-gradient(90deg, transparent, transparent 2px, rgba(0, 212, 255, 0.03) 2px, rgba(0, 212, 255, 0.03) 4px);
     pointer-events: none;
     z-index: 0;
     opacity: 0.4;
+    transform: translateZ(0);
 }
 
 /* === 3D 배경 컨테이너 === */
@@ -334,9 +367,10 @@ section h2 {
     margin-top: 0;
     margin-bottom: var(--spacing-md);
     color: var(--color-accent-blue);
+    font-family: var(--font-display);
     font-size: 2.5rem;
-    font-weight: 700;
-    letter-spacing: -0.02em;
+    font-weight: 800;
+    letter-spacing: -0.03em;
 
     background: linear-gradient(135deg, var(--color-accent-blue), var(--color-accent-cyan));
     -webkit-background-clip: text;
@@ -1366,17 +1400,20 @@ video.card-bg-image,
 }
 
 .hero-initials {
+    font-family: var(--font-mono);
     font-size: 0.85rem;
-    letter-spacing: 2px;
+    letter-spacing: 0.16em;
     color: rgba(255, 255, 255, 0.7);
     text-transform: uppercase;
     margin: 0;
 }
 
 .hero-title {
+    font-family: var(--font-display);
     font-size: 4.5rem;
     font-weight: 800;
-    line-height: 1.3;
+    line-height: 1.25;
+    letter-spacing: -0.03em;
     color: #fff;
     margin: 0;
     text-shadow: 0 0 30px rgba(0,212,255,0.4);
@@ -1556,20 +1593,24 @@ video.card-bg-image,
     bottom: 2rem;
     left: 50%;
     transform: translateX(-50%);
+    max-width: calc(100vw - 2rem);
     background: rgba(10, 14, 26, 0.7);
     backdrop-filter: blur(20px);
     -webkit-backdrop-filter: blur(20px);
     border: 1px solid rgba(255, 255, 255, 0.15);
-    border-radius: 50px;
+    border-radius: 9999px;
     z-index: 9999;
     box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5), inset 0 0 15px rgba(255, 255, 255, 0.05);
     transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .floating-nav-container {
-    display: flex;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    align-items: center;
     padding: 0.5rem;
-    gap: 0.5rem;
+    gap: 0.25rem;
     position: relative;
 }
 
@@ -1578,27 +1619,31 @@ video.card-bg-image,
     flex-direction: column;
     align-items: center;
     justify-content: center;
+    gap: 0.25rem;
     text-decoration: none;
     color: #94a3b8;
-    padding: 0.5rem 1rem;
-    border-radius: 40px;
+    padding: 0.55rem 0.9rem;
+    border-radius: 9999px;
     transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-    min-width: 60px;
+    min-width: 0;
     position: relative;
     z-index: 2;
 }
 
 .floating-nav .nav-item i {
     font-size: 1.5rem;
-    margin-bottom: 0.2rem;
+    line-height: 1;
     transition: transform 0.3s ease, color 0.3s ease;
 }
 
 .floating-nav .nav-item span {
+    font-family: var(--font-display);
     font-size: 0.85rem;
     font-weight: 600;
+    line-height: 1.1;
     text-transform: uppercase;
-    letter-spacing: 0.5px;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
     opacity: 0.8;
 }
 
@@ -1643,13 +1688,11 @@ video.card-bg-image,
     .floating-nav-container {
         padding: 0.3rem;
         gap: 0.1rem;
-        justify-content: space-between;
     }
     
     .floating-nav .nav-item {
-        padding: 0.4rem 0.2rem;
+        padding: 0.45rem 0.2rem;
         min-width: 0;
-        flex: 1;
     }
     
     .floating-nav .nav-item i {
@@ -1924,7 +1967,7 @@ video.card-bg-image,
                 padding: 0.3rem 0.7rem;
                 border-radius: 12px;
 
-                font-family: 'Inter', sans-serif;
+                font-family: var(--font-mono);
                 white-space: nowrap;
 
                 box-shadow: 0 2px 8px rgba(0, 212, 255, 0.2);
@@ -2611,7 +2654,7 @@ video.card-bg-image,
     position: absolute;
     top: 0;
     left: 0;
-    border-radius: 50px;
+    border-radius: 9999px;
     background: rgba(0, 212, 255, 0.1);
     border: 1px solid rgba(0, 212, 255, 0.3);
     box-shadow: inset 0 0 10px rgba(0, 212, 255, 0.2);
